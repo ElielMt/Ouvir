@@ -56,4 +56,58 @@ async function start(){
       ?'Permissão negada. Toque no cadeado ao lado do endereço, permita o microfone e recarregue.'
       :'Não consegui acessar o microfone ('+(n||'erro')+').';
     return}
-  ctx=new (window.AudioContext||window.web
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const src=ctx.createMediaStreamSource(stream);
+  an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.85;an.minDecibels=-110;an.maxDecibels=-20;
+  src.connect(an);buf=new Float32Array(an.frequencyBinCount);
+  on=true;btn.textContent='Parar';btn.className='off';loop();
+}
+function stop(){
+  on=false;cancelAnimationFrame(raf);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(ctx)ctx.close();
+  btn.textContent='Ligar microfone';btn.className='';sum.textContent='Microfone desligado.';
+}
+btn.onclick=()=>on?stop():start();
+function loop(){
+  an.getFloatFrequencyData(buf);
+  const nyq=ctx.sampleRate/2,n=buf.length;
+  let mx=-200;for(let i=0;i<n;i++)if(buf[i]>mx)mx=buf[i];
+  const db=bands.map(b=>{
+    let p=0;const a=Math.floor(b.lo/nyq*n),z=Math.min(n-1,Math.ceil(b.hi/nyq*n));
+    for(let i=a;i<=z;i++)p+=Math.pow(10,buf[i]/10);
+    return 10*Math.log10(p/oct(b)+1e-15);
+  });
+  draw(nyq,n);
+  if(mx<-85){sum.textContent='Som muito baixo. Aumente o volume ou chegue mais perto.';raf=requestAnimationFrame(loop);return}
+  const mean=(db[0]+db[1]+db[2])/3;
+  const dev=db.map((d,i)=>d-mean-bands[i].t);
+  const adv=[];
+  dev.forEach((d,i)=>{
+    sm[i]=sm[i]*.92+d*.08;
+    const v=sm[i],el=document.getElementById('c'+i);
+    const f=el.querySelector('.fill'),t=el.querySelector('.vd');
+    const w=Math.min(50,Math.abs(v)/10*50);
+    f.style.width=w+'%';f.style.left=v<0?(50-w)+'%':'50%';
+    if(v<-TH){t.textContent='Aumentar ▲';t.style.color='var(--up)';f.style.background='var(--up)';adv.push('aumentar '+names[i])}
+    else if(v>TH){t.textContent='Diminuir ▼';t.style.color='var(--dn)';f.style.background='var(--dn)';adv.push('diminuir '+names[i])}
+    else{t.textContent='Equilibrado ✓';t.style.color='var(--ok)';f.style.background='var(--ok)'}
+  });
+  sum.textContent=adv.length?'Sugestão: '+adv.join(' e ')+'.':'Som equilibrado. Nada a ajustar. ✓';
+  raf=requestAnimationFrame(loop);
+}
+function draw(nyq,n){
+  const W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+  const x=f=>Math.log(f/20)/Math.log(20000/20)*W;
+  bands.forEach((b,i)=>{g.fillStyle=cols[i]+'22';g.fillRect(x(b.lo),0,x(b.hi)-x(b.lo),H)});
+  g.beginPath();g.lineWidth=2;g.strokeStyle='#e8590c';
+  for(let px=0;px<W;px+=2){
+    const f=20*Math.pow(1000,px/W),i=Math.min(n-1,Math.round(f/nyq*n));
+    const y=H-Math.max(0,Math.min(1,(buf[i]+100)/80))*H;
+    px?g.lineTo(px,y):g.moveTo(px,y);
+  }
+  g.stroke();
+}
+</script>
+</body>
+</html>
