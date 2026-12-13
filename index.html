@@ -50,10 +50,10 @@ canvas{width:100%;height:130px;display:block}
 const btn=document.getElementById('btn'),sum=document.getElementById('sum'),cv=document.getElementById('cv'),g=cv.getContext('2d'),msg=document.getElementById('msg');
 const MODES={
   musica:{bands:[{lo:60,hi:250,t:3},{lo:250,hi:4000,t:1},{lo:4000,hi:16000,t:-4}],names:['graves','médios','agudos'],tip:'Use música com graves, vozes e pratos. O microfone do celular limita as frequências extremas, então trate o resultado como um guia.'},
-  homem:{bands:[{lo:80,hi:250,t:6},{lo:250,hi:4000,t:1.5},{lo:4000,hi:10000,t:-7.5}],names:['corpo da voz','clareza','brilho'],tip:'Fale ou toque uma voz masculina por alguns segundos, de forma contínua. Pouco corpo deixa a voz fina; pouco brilho deixa abafada.'},
-  mulher:{bands:[{lo:120,hi:300,t:4},{lo:300,hi:4000,t:2},{lo:4000,hi:10000,t:-6}],names:['corpo da voz','clareza','brilho'],tip:'Fale ou toque uma voz feminina por alguns segundos, de forma contínua. Brilho em excesso deixa os "s" estridentes.'}
+  homem:{bands:[{lo:80,hi:250,t:6},{lo:250,hi:4000,t:1.5},{lo:4000,hi:10000,t:-7.5}],names:['graves','médios','agudos'],tip:'Fale ou toque uma voz masculina por alguns segundos, de forma contínua. Poucos graves deixam a voz fina; poucos agudos deixam abafada.'},
+  mulher:{bands:[{lo:120,hi:300,t:4},{lo:300,hi:4000,t:2},{lo:4000,hi:10000,t:-6}],names:['graves','médios','agudos'],tip:'Fale ou toque uma voz feminina por alguns segundos, de forma contínua. Agudos em excesso deixam os "s" estridentes.'}
 };
-const labels=['Graves','Médios','Agudos'],vlabels=['Corpo','Clareza','Brilho'];
+const labels=['Graves','Médios','Agudos'];
 const cols=['#e8590c','#2f9e44','#1c7ed6'];
 let mode='musica',bands=MODES.musica.bands,names=MODES.musica.names;
 let ctx,an,stream,buf,raf,on=false,sm=[0,0,0];
@@ -64,7 +64,7 @@ function setMode(m){
   mode=m;bands=MODES[m].bands;names=MODES[m].names;sm=[0,0,0];
   document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('sel',b.dataset.m===m));
   for(let i=0;i<3;i++){
-    document.getElementById('n'+i).textContent=m==='musica'?labels[i]:vlabels[i];
+    document.getElementById('n'+i).textContent=labels[i];
     document.getElementById('h'+i).textContent=fmt(bands[i].lo)+' – '+fmt(bands[i].hi);
     const el=document.getElementById('c'+i);
     el.querySelector('.vd').textContent='—';el.querySelector('.vd').style.color='';
